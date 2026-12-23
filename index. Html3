@@ -1,0 +1,2050 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LogiPulse — Logistics Dashboard UI/UX (UX-LOG-001)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&family=Roboto+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#1A73E8',
+            'primary-dark': '#1557B0',
+            'primary-soft': '#E8F0FE',
+            secondary: '#10B981',
+            'secondary-soft': '#ECFDF5',
+            warning: '#F59E0B',
+            'warning-soft': '#FFFBEB',
+            danger: '#EF4444',
+            'danger-soft': '#FEF2F2',
+            canvas: '#F5F9FC',
+            surface: '#FFFFFF',
+            border: '#E2E8F0'
+          },
+          fontFamily: {
+            heading: ['Poppins', 'Inter', 'sans-serif'],
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['Roboto Mono', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    html { font-size: 14px; }
+    body {
+      background-color: #F5F9FC;
+      color: #0F172A;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-heading { font-family: 'Poppins', 'Inter', sans-serif; }
+    .font-mono-num { font-family: 'Roboto Mono', monospace; font-variant-numeric: tabular-nums; }
+    .card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 14px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    }
+    .card-hover:hover {
+      box-shadow: 0 6px 18px rgba(26, 115, 232, 0.08);
+      border-color: #CBD5E1;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #475569;
+      transition: all 0.15s ease;
+      cursor: pointer;
+      width: 100%;
+      text-align: left;
+    }
+    .nav-item:hover {
+      background: #F1F5F9;
+      color: #0F172A;
+    }
+    .nav-item.active {
+      background: #E8F0FE;
+      color: #1A73E8;
+      font-weight: 600;
+    }
+    .nav-item.active i {
+      color: #1A73E8;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 9999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      display: inline-block;
+    }
+    .leaflet-container {
+      font-family: 'Inter', sans-serif !important;
+      border-radius: 12px;
+      z-index: 1;
+      background: #EBF1F6;
+    }
+    .pulse-ring {
+      position: relative;
+    }
+    .pulse-ring::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 9999px;
+      border: 2px solid #1A73E8;
+      opacity: 0;
+      animation: pulseOut 2s infinite;
+    }
+    @keyframes pulseOut {
+      0% { transform: scale(0.8); opacity: 0.7; }
+      100% { transform: scale(1.9); opacity: 0; }
+    }
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+    .tab-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #64748B;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: #0F172A; background: #F1F5F9; }
+    .tab-btn.active {
+      background: #1A73E8;
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+    .toast-enter {
+      animation: slideUp 0.25s ease forwards;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(16px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .screen-view { display: none; }
+    .screen-view.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-canvas text-slate-900 min-h-screen overflow-x-hidden">
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="mobileBackdrop" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden lg:hidden"></div>
+
+  <div class="flex min-h-screen">
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-white border-r border-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shrink-0">
+      <!-- Brand -->
+      <div class="h-16 px-5 border-b border-slate-100 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-primary flex items-center justify-center shadow-sm shadow-primary/30">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>
+              <path d="m3.3 7 8.7 5 8.7-5"/>
+              <path d="M12 22V12"/>
+            </svg>
+          </div>
+          <div>
+            <div class="font-heading font-bold text-[15px] leading-tight text-slate-900">LogiPulse</div>
+            <div class="text-[11px] font-medium text-slate-500 leading-tight">Logistics Platform</div>
+          </div>
+        </div>
+        <button id="closeSidebarBtn" class="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100" aria-label="Close menu">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Navigation Links (All 8 Required Screens) -->
+      <nav class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-1">
+        <div class="px-3 pt-2 pb-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">Operations</div>
+        <button class="nav-item active" data-screen="overview">
+          <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+          <span>Dashboard Overview</span>
+        </button>
+        <button class="nav-item" data-screen="tracking">
+          <i data-lucide="map-pin" class="w-4 h-4 shrink-0"></i>
+          <span>Shipment Tracking</span>
+          <span class="ml-auto font-mono-num text-[11px] bg-primary-soft text-primary px-1.5 py-0.5 rounded-full font-semibold" id="navActiveCount">6</span>
+        </button>
+        <button class="nav-item" data-screen="routes">
+          <i data-lucide="route" class="w-4 h-4 shrink-0"></i>
+          <span>Route Optimization</span>
+        </button>
+        <button class="nav-item" data-screen="fleet">
+          <i data-lucide="truck" class="w-4 h-4 shrink-0"></i>
+          <span>Fleet Management</span>
+        </button>
+
+        <div class="px-3 pt-4 pb-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">Intelligence & Assets</div>
+        <button class="nav-item" data-screen="analytics">
+          <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i>
+          <span>Delivery Analytics</span>
+        </button>
+        <button class="nav-item" data-screen="warehouse">
+          <i data-lucide="warehouse" class="w-4 h-4 shrink-0"></i>
+          <span>Warehouse View</span>
+        </button>
+        <button class="nav-item" data-screen="drivers">
+          <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
+          <span>Driver Management</span>
+        </button>
+        <button class="nav-item" data-screen="reports">
+          <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i>
+          <span>Reports & Insights</span>
+        </button>
+
+        <div class="px-3 pt-4 pb-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">UI/UX Deliverable</div>
+        <button class="nav-item" data-screen="figma">
+          <i data-lucide="figma" class="w-4 h-4 shrink-0"></i>
+          <span>Figma Specs & Process</span>
+        </button>
+      </nav>
+
+      <!-- Task Badge Footer -->
+      <div class="p-3 border-t border-slate-100">
+        <div class="bg-canvas rounded-xl p-3 border border-slate-200/80">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="badge bg-primary text-white font-mono-num text-[10.5px]">UX-LOG-001</span>
+            <span class="text-[11px] font-medium text-secondary flex items-center gap-1">
+              <span class="dot bg-secondary"></span> Live
+            </span>
+          </div>
+          <div class="text-[11.5px] text-slate-600 font-medium leading-snug">Free UI/UX Internship</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">7-Day Self-Paced · Web App</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Shell -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Header -->
+      <header class="sticky top-0 z-30 h-16 bg-white/90 backdrop-blur-md border-b border-slate-200 px-4 lg:px-6 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="openSidebarBtn" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 shrink-0" aria-label="Open menu">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <div class="min-w-0">
+            <h1 id="headerTitle" class="font-heading font-bold text-[17px] text-slate-900 truncate">Dashboard Overview</h1>
+            <p id="headerSubtitle" class="text-[12px] text-slate-500 truncate hidden sm:block">Key metrics, shipment status, delivery performance & real-time alerts</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- Global Search -->
+          <div class="relative hidden md:block">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="globalSearch" type="text" placeholder="Search shipment ID, route, vehicle..." class="pl-9 pr-3 py-1.5 w-64 text-[13px] bg-canvas border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition" />
+          </div>
+
+          <!-- Alerts Popover Button -->
+          <div class="relative">
+            <button id="notifBtn" class="relative p-2 rounded-lg text-slate-600 hover:bg-slate-100 transition" aria-label="Notifications">
+              <i data-lucide="bell" class="w-5 h-5"></i>
+              <span id="notifDot" class="absolute top-1.5 right-1.5 w-2 h-2 bg-danger rounded-full border-2 border-white"></span>
+            </button>
+            <div id="notifPopover" class="hidden absolute right-0 mt-2 w-80 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden">
+              <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                <span class="font-semibold text-[13px]">Live Alerts</span>
+                <button id="markAllReadBtn" class="text-[11.5px] font-medium text-primary hover:underline">Mark all read</button>
+              </div>
+              <div id="notifList" class="max-h-72 overflow-y-auto divide-y divide-slate-100"></div>
+            </div>
+          </div>
+
+          <!-- Figma Quick Button -->
+          <button id="quickFigmaBtn" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-soft text-primary hover:bg-blue-100 text-[12.5px] font-semibold transition">
+            <i data-lucide="figma" class="w-4 h-4"></i>
+            <span>Figma Specs</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Workspace Content -->
+      <main class="flex-1 p-4 lg:p-6 max-w-[1440px] w-full mx-auto">
+
+        <!-- ===================================================== -->
+        <!-- SCREEN 1: DASHBOARD OVERVIEW                          -->
+        <!-- ===================================================== -->
+        <section id="screen-overview" class="screen-view active space-y-5">
+          <!-- KPI Row -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="card card-hover p-5">
+              <div class="flex items-start justify-between">
+                <div>
+                  <p class="text-[12.5px] font-medium text-slate-500">Active Shipments</p>
+                  <p class="font-mono-num text-[26px] font-semibold text-slate-900 mt-1" id="kpiActiveShipments">1,284</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-primary-soft text-primary flex items-center justify-center">
+                  <i data-lucide="package" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 mt-3 text-[12px]">
+                <span class="badge bg-secondary-soft text-emerald-700"><i data-lucide="trending-up" class="w-3 h-3"></i> +12.4%</span>
+                <span class="text-slate-400">vs last week</span>
+              </div>
+            </div>
+
+            <div class="card card-hover p-5">
+              <div class="flex items-start justify-between">
+                <div>
+                  <p class="text-[12.5px] font-medium text-slate-500">On-Time Delivery</p>
+                  <p class="font-mono-num text-[26px] font-semibold text-slate-900 mt-1">94.8%</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-secondary-soft text-secondary flex items-center justify-center">
+                  <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 mt-3 text-[12px]">
+                <span class="badge bg-secondary-soft text-emerald-700"><i data-lucide="trending-up" class="w-3 h-3"></i> +2.1%</span>
+                <span class="text-slate-400">target: 95.0%</span>
+              </div>
+            </div>
+
+            <div class="card card-hover p-5">
+              <div class="flex items-start justify-between">
+                <div>
+                  <p class="text-[12.5px] font-medium text-slate-500">Fleet Utilization</p>
+                  <p class="font-mono-num text-[26px] font-semibold text-slate-900 mt-1">82.6%</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-warning-soft text-warning flex items-center justify-center">
+                  <i data-lucide="truck" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <div class="mt-3">
+                <div class="flex justify-between text-[11.5px] text-slate-500 mb-1">
+                  <span>48 / 58 vehicles active</span>
+                  <span class="font-mono-num font-medium">83%</span>
+                </div>
+                <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-warning rounded-full" style="width: 82.6%"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card card-hover p-5">
+              <div class="flex items-start justify-between">
+                <div>
+                  <p class="text-[12.5px] font-medium text-slate-500">Open Alerts</p>
+                  <p class="font-mono-num text-[26px] font-semibold text-slate-900 mt-1" id="kpiOpenAlerts">3</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-danger-soft text-danger flex items-center justify-center">
+                  <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 mt-3 text-[12px]">
+                <span class="badge bg-danger-soft text-red-700">1 delayed</span>
+                <span class="badge bg-warning-soft text-amber-700">2 maintenance</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Charts Row -->
+          <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+            <div class="card p-5 xl:col-span-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                  <h2 class="font-heading font-semibold text-[15px] text-slate-900">Delivery Performance</h2>
+                  <p class="text-[12px] text-slate-500">Weekly on-time vs delayed shipments</p>
+                </div>
+                <div class="flex items-center gap-1 bg-canvas p-1 rounded-lg border border-slate-200/70">
+                  <button class="tab-btn active" data-overview-range="week">This Week</button>
+                  <button class="tab-btn" data-overview-range="month">This Month</button>
+                </div>
+              </div>
+              <div class="relative h-64">
+                <canvas id="overviewPerfChart"></canvas>
+              </div>
+            </div>
+
+            <div class="card p-5 flex flex-col">
+              <div class="mb-4">
+                <h2 class="font-heading font-semibold text-[15px] text-slate-900">Shipment Status</h2>
+                <p class="text-[12px] text-slate-500">Live distribution across India hubs</p>
+              </div>
+              <div class="relative h-48 flex items-center justify-center">
+                <canvas id="overviewStatusChart"></canvas>
+              </div>
+              <div class="mt-4 grid grid-cols-2 gap-2.5 text-[12px]">
+                <div class="flex items-center justify-between p-2 rounded-lg bg-canvas">
+                  <span class="flex items-center gap-1.5 text-slate-600"><span class="dot bg-primary"></span> In Transit</span>
+                  <span class="font-mono-num font-semibold">52%</span>
+                </div>
+                <div class="flex items-center justify-between p-2 rounded-lg bg-canvas">
+                  <span class="flex items-center gap-1.5 text-slate-600"><span class="dot bg-secondary"></span> Delivered</span>
+                  <span class="font-mono-num font-semibold">34%</span>
+                </div>
+                <div class="flex items-center justify-between p-2 rounded-lg bg-canvas">
+                  <span class="flex items-center gap-1.5 text-slate-600"><span class="dot bg-warning"></span> Processing</span>
+                  <span class="font-mono-num font-semibold">9%</span>
+                </div>
+                <div class="flex items-center justify-between p-2 rounded-lg bg-canvas">
+                  <span class="flex items-center gap-1.5 text-slate-600"><span class="dot bg-danger"></span> Delayed</span>
+                  <span class="font-mono-num font-semibold">5%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Table + Alerts Row -->
+          <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+            <div class="card p-5 xl:col-span-2 overflow-hidden">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h2 class="font-heading font-semibold text-[15px] text-slate-900">Recent Shipments</h2>
+                  <p class="text-[12px] text-slate-500">Click any shipment to inspect on the live map</p>
+                </div>
+                <button class="text-[12.5px] font-semibold text-primary hover:underline flex items-center gap-1" onclick="navigateTo('tracking')">
+                  View all <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[560px]">
+                  <thead>
+                    <tr class="border-b border-slate-100 text-[11.5px] uppercase tracking-wider text-slate-400">
+                      <th class="pb-2.5 font-semibold">Tracking ID</th>
+                      <th class="pb-2.5 font-semibold">Route</th>
+                      <th class="pb-2.5 pr-5 font-semibold">Progress</th>
+                      <th class="pb-2.5 font-semibold">ETA</th>
+                      <th class="pb-2.5 font-semibold">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="overviewShipmentsBody" class="divide-y divide-slate-100 text-[13px]"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card p-5">
+              <div class="flex items-center justify-between mb-4">
+                <h2 class="font-heading font-semibold text-[15px] text-slate-900">Live Alerts</h2>
+                <span class="badge bg-danger-soft text-red-700 font-mono-num">3 active</span>
+              </div>
+              <div id="overviewAlertsList" class="space-y-3"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- SCREEN 2: SHIPMENT TRACKING (LIVE MAP)                -->
+        <!-- ===================================================== -->
+        <section id="screen-tracking" class="screen-view space-y-4">
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+            <!-- Left List Panel -->
+            <div class="xl:col-span-4 card p-4 flex flex-col max-h-[680px]">
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <h2 class="font-heading font-semibold text-[15px]">Active Shipments</h2>
+                <button id="toggleSimBtn" class="badge bg-primary-soft text-primary hover:bg-blue-100 cursor-pointer transition">
+                  <i data-lucide="play" class="w-3 h-3" id="simIcon"></i>
+                  <span id="simLabel">Simulate Live</span>
+                </button>
+              </div>
+              <div class="relative mb-3">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input id="trackingSearch" type="text" placeholder="Filter by ID or city..." class="w-full pl-9 pr-3 py-2 text-[13px] bg-canvas border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+              </div>
+              <div class="flex flex-wrap gap-1.5 mb-3" id="trackingFilters">
+                <button class="tab-btn active" data-filter="All">All</button>
+                <button class="tab-btn" data-filter="In Transit">In Transit</button>
+                <button class="tab-btn" data-filter="Delayed">Delayed</button>
+                <button class="tab-btn" data-filter="Delivered">Delivered</button>
+              </div>
+              <div id="trackingList" class="flex-1 overflow-y-auto custom-scrollbar space-y-2.5 pr-1"></div>
+            </div>
+
+            <!-- Right Map + Selected Detail -->
+            <div class="xl:col-span-8 space-y-4">
+              <div class="card p-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 px-2 pb-2.5">
+                  <div class="flex items-center gap-2">
+                    <span class="dot bg-secondary pulse-ring"></span>
+                    <span class="text-[13px] font-semibold text-slate-800">Real-Time Shipment Map</span>
+                    <span class="text-[11.5px] text-slate-400 hidden sm:inline">· Click any route marker for live telemetry</span>
+                  </div>
+                  <div class="flex items-center gap-2 text-[11.5px] text-slate-500">
+                    <span class="flex items-center gap-1"><span class="dot bg-primary"></span> In Transit</span>
+                    <span class="flex items-center gap-1"><span class="dot bg-danger"></span> Delayed</span>
+                    <span class="flex items-center gap-1"><span class="dot bg-secondary"></span> Delivered</span>
+                  </div>
+                </div>
+                <div id="trackingMap" style="height: 390px; width: 100%;"></div>
+              </div>
+
+              <!-- Selected Shipment Detail Timeline -->
+              <div id="selectedShipmentCard" class="card p-5"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- SCREEN 3: ROUTE OPTIMIZATION                          -->
+        <!-- ===================================================== -->
+        <section id="screen-routes" class="screen-view space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="card p-4">
+              <p class="text-[12px] text-slate-500 font-medium">Total Route Distance</p>
+              <div class="flex items-baseline gap-2 mt-1">
+                <span id="routeDistValue" class="font-mono-num text-[24px] font-semibold text-slate-900">1,842 km</span>
+                <span id="routeDistDelta" class="badge bg-secondary-soft text-emerald-700">-148 km saved</span>
+              </div>
+            </div>
+            <div class="card p-4">
+              <p class="text-[12px] text-slate-500 font-medium">Estimated Fuel Cost</p>
+              <div class="flex items-baseline gap-2 mt-1">
+                <span id="routeFuelValue" class="font-mono-num text-[24px] font-semibold text-slate-900">₹24,680</span>
+                <span id="routeFuelDelta" class="badge bg-secondary-soft text-emerald-700">-11.2%</span>
+              </div>
+            </div>
+            <div class="card p-4">
+              <p class="text-[12px] text-slate-500 font-medium">CO₂ Emissions Saved</p>
+              <div class="flex items-baseline gap-2 mt-1">
+                <span id="routeCo2Value" class="font-mono-num text-[24px] font-semibold text-slate-900">68.4 kg</span>
+                <span class="badge bg-primary-soft text-primary">Green Corridor</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+            <div class="xl:col-span-8 card p-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 px-2 pb-2.5">
+                <div>
+                  <h2 class="font-heading font-semibold text-[15px] text-slate-900">Corridor Route Planner</h2>
+                  <p class="text-[12px] text-slate-500">Compare standard vs AI-optimized delivery sequencing</p>
+                </div>
+                <div class="flex items-center gap-1 bg-canvas p-1 rounded-lg border border-slate-200">
+                  <button class="tab-btn" id="routeModeStandard">Standard</button>
+                  <button class="tab-btn active" id="routeModeOptimized">AI Optimized</button>
+                </div>
+              </div>
+              <div id="routeMap" style="height: 410px; width: 100%;"></div>
+            </div>
+
+            <div class="xl:col-span-4 space-y-4">
+              <div class="card p-4">
+                <div class="flex items-center justify-between mb-3">
+                  <h3 class="font-heading font-semibold text-[14px]">Delivery Sequence</h3>
+                  <span class="text-[11.5px] text-slate-400">Reorder stops</span>
+                </div>
+                <div id="routeStopsList" class="space-y-2"></div>
+              </div>
+
+              <div class="card p-4">
+                <h3 class="font-heading font-semibold text-[14px] mb-3 flex items-center gap-1.5">
+                  <i data-lucide="sparkles" class="w-4 h-4 text-primary"></i> Optimization Suggestions
+                </h3>
+                <div id="routeSuggestionsList" class="space-y-2.5"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- SCREEN 4: FLEET MANAGEMENT                            -->
+        <!-- ===================================================== -->
+        <section id="screen-fleet" class="screen-view space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="card p-4">
+              <p class="text-[12px] text-slate-500">Total Vehicles</p>
+              <p class="font-mono-num text-[24px] font-semibold mt-1">58</p>
+              <p class="text-[11.5px] text-slate-400 mt-1">42 Heavy Trucks · 16 EV Vans</p>
+            </div>
+            <div class="card p-4">
+              <p class="text-[12px] text-slate-500">On Route</p>
+              <p class="font-mono-num text-[24px] font-semibold text-secondary mt-1">48</p>
+              <p class="text-[11.5px] text-emerald-600 mt-1">82.6% utilization</p>
+            </div>
+            <div class="card p-4">
+              <p class="text-[12px] text-slate-500">Maintenance Due</p>
+              <p class="font-mono-num text-[24px] font-semibold text-danger mt-1">2</p>
+              <p class="text-[11.5px] text-slate-400 mt-1">Scheduled within 48 hrs</p>
+            </div>
+            <div class="card p-4">
+              <p class="text-[12px] text-slate-500">Avg Fuel Efficiency</p>
+              <p class="font-mono-num text-[24px] font-semibold text-primary mt-1">6.4 km/L</p>
+              <p class="text-[11.5px] text-secondary mt-1">+0.5 km/L this month</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+            <div class="card p-5 xl:col-span-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <h2 class="font-heading font-semibold text-[15px]">Fleet Directory & Driver Assignment</h2>
+                <div class="flex items-center gap-1 bg-canvas p-1 rounded-lg border border-slate-200" id="fleetFilters">
+                  <button class="tab-btn active" data-fleet-filter="All">All</button>
+                  <button class="tab-btn" data-fleet-filter="Active">Active</button>
+                  <button class="tab-btn" data-fleet-filter="Maintenance">Maintenance</button>
+                  <button class="tab-btn" data-fleet-filter="Idle">Idle</button>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[600px]">
+                  <thead>
+                    <tr class="border-b border-slate-100 text-[11.5px] uppercase tracking-wider text-slate-400">
+                      <th class="pb-2.5 font-semibold">Vehicle</th>
+                      <th class="pb-2.5 font-semibold">Assigned Driver</th>
+                      <th class="pb-2.5 font-semibold">Fuel / Battery</th>
+                      <th class="pb-2.5 font-semibold">Health</th>
+                      <th class="pb-2.5 font-semibold">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="fleetTableBody" class="divide-y divide-slate-100 text-[13px]"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card p-5">
+              <h2 class="font-heading font-semibold text-[15px] mb-1">Fuel Consumption Trend</h2>
+              <p class="text-[12px] text-slate-500 mb-4">Daily liters consumed across active fleet</p>
+              <div class="relative h-64">
+                <canvas id="fleetFuelChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- SCREEN 5: DELIVERY ANALYTICS                          -->
+        <!-- ===================================================== -->
+        <section id="screen-analytics" class="screen-view space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <p class="text-[13px] text-slate-600">Analyze on-time performance, transit times, and regional SLA compliance.</p>
+            <div class="flex items-center gap-1 bg-white p-1 rounded-lg border border-slate-200" id="analyticsRangeBtns">
+              <button class="tab-btn" data-arange="7d">7 Days</button>
+              <button class="tab-btn active" data-arange="30d">30 Days</button>
+              <button class="tab-btn" data-arange="90d">90 Days</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="analyticsKpiRow"></div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <div class="card p-5">
+              <h2 class="font-heading font-semibold text-[15px] mb-1">On-Time Delivery Rate Trend</h2>
+              <p class="text-[12px] text-slate-500 mb-4">Percentage of deliveries completed within promised SLA</p>
+              <div class="relative h-64">
+                <canvas id="analyticsSlaChart"></canvas>
+              </div>
+            </div>
+
+            <div class="card p-5">
+              <h2 class="font-heading font-semibold text-[15px] mb-1">Regional Delivery Volume</h2>
+              <p class="text-[12px] text-slate-500 mb-4">Completed vs delayed shipments by zone</p>
+              <div class="relative h-64">
+                <canvas id="analyticsRegionChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- SCREEN 6: WAREHOUSE VIEW                              -->
+        <!-- ===================================================== -->
+        <section id="screen-warehouse" class="screen-view space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="relative w-full sm:w-72">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="warehouseSearch" type="text" placeholder="Search warehouse hub or SKU..." class="w-full pl-9 pr-3 py-2 text-[13px] bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+            </div>
+            <div class="flex items-center gap-1 bg-white p-1 rounded-lg border border-slate-200" id="warehouseFilters">
+              <button class="tab-btn active" data-wfilter="All">All Hubs</button>
+              <button class="tab-btn" data-wfilter="Optimal">Optimal</button>
+              <button class="tab-btn" data-wfilter="Low Stock">Low Stock</button>
+              <button class="tab-btn" data-wfilter="Critical">Critical</button>
+            </div>
+          </div>
+
+          <div id="warehouseGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+
+          <div class="card p-5">
+            <h2 class="font-heading font-semibold text-[15px] mb-1">Inbound vs Outbound Fulfillment</h2>
+            <p class="text-[12px] text-slate-500 mb-4">Pallet throughput across major Indian fulfillment centers</p>
+            <div class="relative h-64">
+              <canvas id="warehouseFlowChart"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- SCREEN 7: DRIVER MANAGEMENT                           -->
+        <!-- ===================================================== -->
+        <section id="screen-drivers" class="screen-view space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="relative w-full sm:w-72">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="driverSearch" type="text" placeholder="Search driver name or vehicle..." class="w-full pl-9 pr-3 py-2 text-[13px] bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+            </div>
+            <div class="flex items-center gap-1 bg-white p-1 rounded-lg border border-slate-200" id="driverFilters">
+              <button class="tab-btn active" data-dfilter="All">All</button>
+              <button class="tab-btn" data-dfilter="On Duty">On Duty</button>
+              <button class="tab-btn" data-dfilter="Rest Break">Rest Break</button>
+              <button class="tab-btn" data-dfilter="Off Duty">Off Duty</button>
+            </div>
+          </div>
+
+          <div id="driversGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- SCREEN 8: REPORTS & INSIGHTS                          -->
+        <!-- ===================================================== -->
+        <section id="screen-reports" class="screen-view space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-[13px] text-slate-600">Download structured logistics performance reports and inspect cost efficiency.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="exportCsvBtn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-white hover:bg-primary-dark text-[13px] font-semibold transition shadow-sm">
+                <i data-lucide="download" class="w-4 h-4"></i> Export CSV Report
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+            <div class="card p-5">
+              <h2 class="font-heading font-semibold text-[15px] mb-1">Operating Cost Breakdown</h2>
+              <p class="text-[12px] text-slate-500 mb-4">Share of monthly logistics expenditure (₹18.4L)</p>
+              <div class="relative h-64">
+                <canvas id="reportsCostChart"></canvas>
+              </div>
+            </div>
+
+            <div class="card p-5 xl:col-span-2">
+              <h2 class="font-heading font-semibold text-[15px] mb-4">Generated Reports Library</h2>
+              <div id="reportsList" class="divide-y divide-slate-100"></div>
+            </div>
+          </div>
+
+          <div class="card p-5">
+            <h2 class="font-heading font-semibold text-[15px] mb-3">Route Efficiency Summary</h2>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse min-w-[600px]">
+                <thead>
+                  <tr class="border-b border-slate-100 text-[11.5px] uppercase tracking-wider text-slate-400">
+                    <th class="pb-2.5 font-semibold">Corridor</th>
+                    <th class="pb-2.5 font-semibold">Shipments</th>
+                    <th class="pb-2.5 font-semibold">Avg Transit</th>
+                    <th class="pb-2.5 font-semibold">Cost / km</th>
+                    <th class="pb-2.5 font-semibold">On-Time %</th>
+                  </tr>
+                </thead>
+                <tbody id="efficiencyTableBody" class="divide-y divide-slate-100 text-[13px]"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- SCREEN 9: FIGMA DESIGN SYSTEM & INTERNSHIP PROCESS    -->
+        <!-- ===================================================== -->
+        <section id="screen-figma" class="screen-view space-y-5">
+          <div class="card p-6 bg-gradient-to-br from-primary-soft/80 via-white to-white border-blue-200/80">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <div class="flex items-center gap-2 mb-2">
+                  <span class="badge bg-primary text-white font-mono-num">UX-LOG-001</span>
+                  <span class="badge bg-secondary-soft text-emerald-700">Figma Ready Tokens</span>
+                </div>
+                <h2 class="font-heading font-bold text-[22px] text-slate-900">Logistics Dashboard UI/UX — Design System & Workflow</h2>
+                <p class="text-[13.5px] text-slate-600 mt-1 max-w-2xl">Complete color palette, typography scale, 5-step UX process, and interactive 7-day internship checklist matching the Data Alcott Systems specification.</p>
+              </div>
+              <button id="copyTokensBtn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-900 text-white hover:bg-slate-800 text-[13px] font-semibold transition">
+                <i data-lucide="copy" class="w-4 h-4"></i> Copy Figma Tokens JSON
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <!-- Color Palette -->
+            <div class="card p-5">
+              <h3 class="font-heading font-semibold text-[15px] mb-1">Color Palette</h3>
+              <p class="text-[12px] text-slate-500 mb-4">Click any swatch to copy its HEX code for Figma</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="colorSwatches"></div>
+            </div>
+
+            <!-- Typography -->
+            <div class="card p-5">
+              <h3 class="font-heading font-semibold text-[15px] mb-1">Typography System</h3>
+              <p class="text-[12px] text-slate-500 mb-4">Base body size: 14px · Tabular monospace for numbers</p>
+              <div class="space-y-4">
+                <div class="p-3.5 rounded-xl bg-canvas border border-slate-100">
+                  <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold mb-1">Headings · Poppins / Inter Bold</div>
+                  <div class="font-heading font-bold text-[20px] text-slate-900">Dashboard Overview</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-canvas border border-slate-100">
+                  <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold mb-1">Body · Inter Regular / Medium (14px)</div>
+                  <div class="text-[14px] text-slate-700">Real-time shipment tracking with route optimization, fleet health monitoring, and SLA analytics.</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-canvas border border-slate-100">
+                  <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold mb-1">Numbers · Roboto Mono (Monospace)</div>
+                  <div class="font-mono-num text-[18px] font-semibold text-primary">UX-LOG-001 · 1,284 · 94.8% · ₹24,680</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5-Step Design Process -->
+          <div class="card p-5">
+            <h3 class="font-heading font-semibold text-[15px] mb-4">5-Step UI/UX Design Process</h3>
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-3" id="processStepsGrid"></div>
+          </div>
+
+          <!-- 7-Day Interactive Checklist -->
+          <div class="card p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 class="font-heading font-semibold text-[15px]">7-Day Internship Timeline</h3>
+                <p class="text-[12px] text-slate-500">Check off tasks as you build your Figma case study</p>
+              </div>
+              <span id="timelineProgressBadge" class="badge bg-primary-soft text-primary font-mono-num">0 / 7 Days</span>
+            </div>
+            <div id="timelineList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Driver Detail Modal -->
+  <div id="driverModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-2xl relative">
+      <button id="closeDriverModal" class="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+      <div id="driverModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    /* =====================================================================
+       DATA STORE (Grounded Indian hub coordinates from verified lookup)
+       ===================================================================== */
+    const HUBS = {
+      Mumbai:    { lat: 19.0728, lng: 72.8826, code: 'BOM' },
+      Delhi:     { lat: 28.6520, lng: 77.2315, code: 'DEL' },
+      Bengaluru: { lat: 12.9719, lng: 77.5937, code: 'BLR' },
+      Hyderabad: { lat: 17.3841, lng: 78.4564, code: 'HYD' },
+      Ahmedabad: { lat: 23.0258, lng: 72.5873, code: 'AMD' },
+      Chennai:   { lat: 13.0878, lng: 80.2785, code: 'MAA' },
+      Kolkata:   { lat: 22.5626, lng: 88.3630, code: 'CCU' },
+      Pune:      { lat: 18.5196, lng: 73.8554, code: 'PNQ' },
+      Nagpur:    { lat: 21.1463, lng: 79.0849, code: 'NAG' },
+      Jaipur:    { lat: 26.9196, lng: 75.7878, code: 'JAI' },
+      Coimbatore:{ lat: 11.0056, lng: 76.9661, code: 'CJB' }
+    };
+
+    const state = {
+      activeScreen: 'overview',
+      selectedShipmentId: 'SHP-9042',
+      trackingFilter: 'All',
+      trackingQuery: '',
+      fleetFilter: 'All',
+      warehouseFilter: 'All',
+      warehouseQuery: '',
+      driverFilter: 'All',
+      driverQuery: '',
+      analyticsRange: '30d',
+      routeMode: 'optimized',
+      simRunning: false,
+      simTimer: null,
+      overviewRange: 'week',
+      shipments: [
+        {
+          id: 'SHP-9042', origin: 'Mumbai', dest: 'Delhi', status: 'In Transit',
+          progress: 68, eta: 'Today, 09:40 PM', vehicle: 'TRK-MH12-409', driver: 'Arjun Nair',
+          cargo: 'Industrial Electronics', weight: '4.2 T', speed: '64 km/h',
+          steps: ['Dispatched · Mumbai Hub', 'Cleared · Ahmedabad Toll', 'In Transit · Jaipur Corridor', 'Arrival · Delhi NCR Hub']
+        },
+        {
+          id: 'SHP-9048', origin: 'Bengaluru', dest: 'Chennai', status: 'In Transit',
+          progress: 54, eta: 'Today, 07:15 PM', vehicle: 'EV-KA01-118', driver: 'Karthik Rajan',
+          cargo: 'Cold-Chain Pharma', weight: '1.8 T', speed: '58 km/h',
+          steps: ['Dispatched · Bengaluru Hub', 'In Transit · Hosur Checkpost', 'Cleared · Vellore Waypoint', 'Arrival · Chennai Hub']
+        },
+        {
+          id: 'SHP-9051', origin: 'Hyderabad', dest: 'Kolkata', status: 'Delayed',
+          progress: 39, eta: 'Tomorrow, 11:20 AM', vehicle: 'TRK-TS09-882', driver: 'Suresh Reddy',
+          cargo: 'Automotive Spares', weight: '6.5 T', speed: '32 km/h',
+          steps: ['Dispatched · Hyderabad Hub', 'Delayed · Nagpur Weather Hold', 'En Route · Raipur Corridor', 'Arrival · Kolkata Hub']
+        },
+        {
+          id: 'SHP-9055', origin: 'Pune', dest: 'Bengaluru', status: 'In Transit',
+          progress: 82, eta: 'Today, 06:05 PM', vehicle: 'TRK-MH14-312', driver: 'Vikram Deshmukh',
+          cargo: 'Retail Apparel', weight: '3.1 T', speed: '67 km/h',
+          steps: ['Dispatched · Pune Hub', 'Cleared · Kolhapur Hub', 'Cleared · Hubballi Bypass', 'Arrival · Bengaluru Hub']
+        },
+        {
+          id: 'SHP-9060', origin: 'Chennai', dest: 'Coimbatore', status: 'Delivered',
+          progress: 100, eta: 'Delivered 02:18 PM', vehicle: 'EV-TN09-204', driver: 'Pradeep Kumar',
+          cargo: 'Textile Machinery Parts', weight: '2.4 T', speed: '0 km/h',
+          steps: ['Dispatched · Chennai Hub', 'Cleared · Salem Hub', 'Cleared · Erode Waypoint', 'Delivered · Coimbatore Hub']
+        },
+        {
+          id: 'SHP-9063', origin: 'Ahmedabad', dest: 'Jaipur', status: 'In Transit',
+          progress: 45, eta: 'Tomorrow, 04:30 AM', vehicle: 'TRK-GJ01-557', driver: 'Rohan Patel',
+          cargo: 'Solar Panel Kits', weight: '5.0 T', speed: '61 km/h',
+          steps: ['Dispatched · Ahmedabad Hub', 'In Transit · Udaipur Bypass', 'En Route · Ajmer Highway', 'Arrival · Jaipur Hub']
+        }
+      ],
+      alerts: [
+        { id: 'ALT-1', type: 'danger', title: 'Shipment SHP-9051 delayed', desc: 'Heavy rainfall hold near Nagpur highway (+2h 40m ETA).', time: '12m ago', read: false },
+        { id: 'ALT-2', type: 'warning', title: 'Vehicle TRK-TS09-882 brake check', desc: 'Maintenance threshold reached at 48,200 km.', time: '38m ago', read: false },
+        { id: 'ALT-3', type: 'warning', title: 'Kolkata Warehouse low stock', desc: 'Packaging crates at 22% capacity — restock advised.', time: '1h ago', read: false }
+      ],
+      fleet: [
+        { id: 'TRK-MH12-409', model: 'Tata Prima 5530.S', driver: 'Arjun Nair', fuel: 68, health: 94, status: 'Active', type: 'Diesel' },
+        { id: 'EV-KA01-118', model: 'Tata Ace EV Pro', driver: 'Karthik Rajan', fuel: 81, health: 98, status: 'Active', type: 'Electric' },
+        { id: 'TRK-TS09-882', model: 'Ashok Leyland 4825', driver: 'Suresh Reddy', fuel: 44, health: 71, status: 'Maintenance', type: 'Diesel' },
+        { id: 'TRK-MH14-312', model: 'Eicher Pro 6048', driver: 'Vikram Deshmukh', fuel: 56, health: 89, status: 'Active', type: 'Diesel' },
+        { id: 'EV-TN09-204', model: 'Mahindra Treo Zor', driver: 'Pradeep Kumar', fuel: 92, health: 96, status: 'Idle', type: 'Electric' },
+        { id: 'TRK-GJ01-557', model: 'BharatBenz 4228R', driver: 'Rohan Patel', fuel: 39, health: 76, status: 'Maintenance', type: 'Diesel' }
+      ],
+      routeStops: ['Mumbai', 'Pune', 'Hyderabad', 'Nagpur', 'Delhi'],
+      suggestions: [
+        { id: 'SUG-1', title: 'Bypass NH-48 congestion near Pune', saving: '-42 km · -₹560 fuel', applied: false },
+        { id: 'SUG-2', title: 'Consolidate Nagpur cross-dock load', saving: '-1h 15m dwell time', applied: false },
+        { id: 'SUG-3', title: 'Night window dispatch from Hyderabad', saving: '+9% avg speed', applied: false }
+      ],
+      warehouses: [
+        { id: 'WH-BOM', name: 'Mumbai Central Hub', sku: 'SKU-EL-402', stock: 84, capacity: '12,400 / 14,800 pallets', inbound: 142, outbound: 168, status: 'Optimal' },
+        { id: 'WH-DEL', name: 'Delhi NCR Fulfillment', sku: 'SKU-AT-119', stock: 76, capacity: '9,880 / 13,000 pallets', inbound: 118, outbound: 134, status: 'Optimal' },
+        { id: 'WH-BLR', name: 'Bengaluru Tech Park Hub', sku: 'SKU-PH-880', stock: 91, capacity: '8,190 / 9,000 pallets', inbound: 96, outbound: 110, status: 'Optimal' },
+        { id: 'WH-MAA', name: 'Chennai Port Depot', sku: 'SKU-TX-205', stock: 41, capacity: '4,100 / 10,000 pallets', inbound: 64, outbound: 92, status: 'Low Stock' },
+        { id: 'WH-CCU', name: 'Kolkata East Terminal', sku: 'SKU-PK-512', stock: 22, capacity: '1,980 / 9,000 pallets', inbound: 32, outbound: 88, status: 'Critical' },
+        { id: 'WH-HYD', name: 'Hyderabad South Hub', sku: 'SKU-RT-331', stock: 48, capacity: '4,800 / 10,000 pallets', inbound: 70, outbound: 84, status: 'Low Stock' }
+      ],
+      drivers: [
+        { id: 'DRV-01', name: 'Arjun Nair', initials: 'AN', color: 'bg-blue-100 text-blue-700', phone: '+91 98201 44120', vehicle: 'TRK-MH12-409', status: 'On Duty', shift: '06:00 AM – 06:00 PM', deliveries: 142, onTime: 97, rating: 4.9, safety: 96 },
+        { id: 'DRV-02', name: 'Karthik Rajan', initials: 'KR', color: 'bg-emerald-100 text-emerald-700', phone: '+91 98402 31894', vehicle: 'EV-KA01-118', status: 'On Duty', shift: '07:00 AM – 07:00 PM', deliveries: 128, onTime: 95, rating: 4.8, safety: 94 },
+        { id: 'DRV-03', name: 'Suresh Reddy', initials: 'SR', color: 'bg-amber-100 text-amber-700', phone: '+91 99120 78321', vehicle: 'TRK-TS09-882', status: 'Rest Break', shift: '05:00 AM – 05:00 PM', deliveries: 116, onTime: 89, rating: 4.5, safety: 88 },
+        { id: 'DRV-04', name: 'Vikram Deshmukh', initials: 'VD', color: 'bg-indigo-100 text-indigo-700', phone: '+91 98223 55109', vehicle: 'TRK-MH14-312', status: 'On Duty', shift: '08:00 AM – 08:00 PM', deliveries: 154, onTime: 96, rating: 4.9, safety: 95 },
+        { id: 'DRV-05', name: 'Pradeep Kumar', initials: 'PK', color: 'bg-teal-100 text-teal-700', phone: '+91 98410 66234', vehicle: 'EV-TN09-204', status: 'Off Duty', shift: 'Tomorrow 06:00 AM', deliveries: 139, onTime: 98, rating: 5.0, safety: 99 },
+        { id: 'DRV-06', name: 'Rohan Patel', initials: 'RP', color: 'bg-rose-100 text-rose-700', phone: '+91 98981 24782', vehicle: 'TRK-GJ01-557', status: 'Rest Break', shift: '09:00 AM – 09:00 PM', deliveries: 98, onTime: 92, rating: 4.6, safety: 91 }
+      ],
+      timelineChecks: [false, false, false, false, false, false, false]
+    };
+
+    try {
+      const saved = localStorage.getItem('logipulse_timeline_v1');
+      if (saved) state.timelineChecks = JSON.parse(saved);
+    } catch (e) {}
+
+    const SCREEN_META = {
+      overview:  { title: 'Dashboard Overview', subtitle: 'Key metrics, shipment status, delivery performance & real-time alerts' },
+      tracking:  { title: 'Shipment Tracking', subtitle: 'Real-time shipment tracking with interactive corridor map integration' },
+      routes:    { title: 'Route Optimization', subtitle: 'AI-optimized delivery routes, stop sequencing & fuel savings' },
+      fleet:     { title: 'Fleet Management', subtitle: 'Vehicle tracking, driver assignment, maintenance alerts & fuel monitoring' },
+      analytics: { title: 'Delivery Analytics', subtitle: 'Delivery performance, on-time delivery rates & regional SLA analytics' },
+      warehouse: { title: 'Warehouse View', subtitle: 'Warehouse inventory, stock levels & fulfillment status' },
+      drivers:   { title: 'Driver Management', subtitle: 'Driver profiles, shift schedules & performance tracking' },
+      reports:   { title: 'Reports & Insights', subtitle: 'Logistics reports, cost analysis & corridor efficiency metrics' },
+      figma:     { title: 'Figma Specs & Process', subtitle: 'UX-LOG-001 color palette, typography, 5-step process & 7-day timeline' }
+    };
+
+    /* =====================================================================
+       UI HELPERS
+       ===================================================================== */
+    function statusBadge(status) {
+      const map = {
+        'In Transit': 'bg-primary-soft text-primary',
+        'Active': 'bg-secondary-soft text-emerald-700',
+        'On Duty': 'bg-secondary-soft text-emerald-700',
+        'Delivered': 'bg-secondary-soft text-emerald-700',
+        'Optimal': 'bg-secondary-soft text-emerald-700',
+        'Delayed': 'bg-danger-soft text-red-700',
+        'Critical': 'bg-danger-soft text-red-700',
+        'Maintenance': 'bg-danger-soft text-red-700',
+        'Low Stock': 'bg-warning-soft text-amber-700',
+        'Rest Break': 'bg-warning-soft text-amber-700',
+        'Idle': 'bg-slate-100 text-slate-600',
+        'Off Duty': 'bg-slate-100 text-slate-600'
+      };
+      const dotMap = {
+        'In Transit': 'bg-primary',
+        'Active': 'bg-secondary',
+        'On Duty': 'bg-secondary',
+        'Delivered': 'bg-secondary',
+        'Optimal': 'bg-secondary',
+        'Delayed': 'bg-danger',
+        'Critical': 'bg-danger',
+        'Maintenance': 'bg-danger',
+        'Low Stock': 'bg-warning',
+        'Rest Break': 'bg-warning',
+        'Idle': 'bg-slate-400',
+        'Off Duty': 'bg-slate-400'
+      };
+      return `<span class="badge ${map[status] || 'bg-slate-100 text-slate-700'}"><span class="dot ${dotMap[status] || 'bg-slate-400'}"></span>${status}</span>`;
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        info: 'bg-slate-900 text-white',
+        success: 'bg-emerald-600 text-white',
+        warning: 'bg-amber-600 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `toast-enter pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-[13px] font-medium flex items-center gap-2 ${colors[type] || colors.info}`;
+      el.innerHTML = `<span>${message}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    function copyText(text, label) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(`Copied ${label}`, 'success')).catch(() => fallbackCopy(text, label));
+      } else {
+        fallbackCopy(text, label);
+      }
+    }
+
+    function fallbackCopy(text, label) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Copied ${label}`, 'success');
+      } catch (e) {
+        showToast(`Could not copy ${label}`, 'warning');
+      }
+      ta.remove();
+    }
+
+    /* =====================================================================
+       NAVIGATION
+       ===================================================================== */
+    function navigateTo(screenId) {
+      state.activeScreen = screenId;
+      document.querySelectorAll('.screen-view').forEach(s => s.classList.remove('active'));
+      const target = document.getElementById(`screen-${screenId}`);
+      if (target) target.classList.add('active');
+
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.screen === screenId);
+      });
+
+      const meta = SCREEN_META[screenId] || SCREEN_META.overview;
+      document.getElementById('headerTitle').textContent = meta.title;
+      document.getElementById('headerSubtitle').textContent = meta.subtitle;
+
+      closeMobileSidebar();
+
+      if (screenId === 'tracking') {
+        setTimeout(() => { initTrackingMap(); if (trackingMap) trackingMap.invalidateSize(); }, 60);
+      } else if (screenId === 'routes') {
+        setTimeout(() => { initRouteMap(); if (routeMap) routeMap.invalidateSize(); }, 60);
+      }
+      lucide.createIcons();
+    }
+
+    function openMobileSidebar() {
+      document.getElementById('sidebar').classList.remove('-translate-x-full');
+      document.getElementById('mobileBackdrop').classList.remove('hidden');
+    }
+    function closeMobileSidebar() {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('mobileBackdrop').classList.add('hidden');
+    }
+
+    /* =====================================================================
+       CHARTS (Chart.js)
+       ===================================================================== */
+    const charts = {};
+
+    function initCharts() {
+      Chart.defaults.font.family = "'Inter', sans-serif";
+      Chart.defaults.color = '#64748B';
+
+      // Overview Delivery Performance
+      charts.overviewPerf = new Chart(document.getElementById('overviewPerfChart'), {
+        type: 'bar',
+        data: {
+          labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+          datasets: [
+            { label: 'On-Time', data: [184, 210, 198, 224, 236, 178, 164], backgroundColor: '#1A73E8', borderRadius: 6, barPercentage: 0.65 },
+            { label: 'Delayed', data: [12, 9, 14, 8, 11, 7, 6], backgroundColor: '#EF4444', borderRadius: 6, barPercentage: 0.65 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'top', align: 'end', labels: { usePointStyle: true, boxWidth: 8 } } },
+          scales: {
+            x: { grid: { display: false } },
+            y: { grid: { color: '#F1F5F9' }, beginAtZero: true }
+          }
+        }
+      });
+
+      // Overview Status Donut
+      charts.overviewStatus = new Chart(document.getElementById('overviewStatusChart'), {
+        type: 'doughnut',
+        data: {
+          labels: ['In Transit', 'Delivered', 'Processing', 'Delayed'],
+          datasets: [{ data: [52, 34, 9, 5], backgroundColor: ['#1A73E8', '#10B981', '#F59E0B', '#EF4444'], borderWidth: 0, hoverOffset: 4 }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, cutout: '70%',
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      // Fleet Fuel Trend
+      charts.fleetFuel = new Chart(document.getElementById('fleetFuelChart'), {
+        type: 'line',
+        data: {
+          labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+          datasets: [{
+            label: 'Fuel (Liters)',
+            data: [1420, 1380, 1495, 1310, 1360, 1190, 1120],
+            borderColor: '#1A73E8', backgroundColor: 'rgba(26, 115, 232, 0.08)',
+            fill: true, tension: 0.35, pointRadius: 4, pointBackgroundColor: '#1A73E8'
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { grid: { display: false } }, y: { grid: { color: '#F1F5F9' } } }
+        }
+      });
+
+      // Analytics SLA Trend
+      charts.analyticsSla = new Chart(document.getElementById('analyticsSlaChart'), {
+        type: 'line',
+        data: {
+          labels: ['Wk 1', 'Wk 2', 'Wk 3', 'Wk 4'],
+          datasets: [
+            { label: 'On-Time %', data: [92.4, 93.8, 94.1, 94.8], borderColor: '#10B981', backgroundColor: 'rgba(16, 185, 129, 0.1)', fill: true, tension: 0.35, pointRadius: 4 },
+            { label: 'SLA Target', data: [95, 95, 95, 95], borderColor: '#94A3B8', borderDash: [5, 5], pointRadius: 0, fill: false }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'top', align: 'end', labels: { usePointStyle: true } } },
+          scales: { y: { min: 85, max: 100, grid: { color: '#F1F5F9' } }, x: { grid: { display: false } } }
+        }
+      });
+
+      // Analytics Region Bar
+      charts.analyticsRegion = new Chart(document.getElementById('analyticsRegionChart'), {
+        type: 'bar',
+        data: {
+          labels: ['West', 'North', 'South', 'East'],
+          datasets: [
+            { label: 'On-Time', data: [420, 380, 460, 290], backgroundColor: '#1A73E8', borderRadius: 6 },
+            { label: 'Delayed', data: [18, 24, 14, 21], backgroundColor: '#F59E0B', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'top', align: 'end', labels: { usePointStyle: true } } },
+          scales: { x: { grid: { display: false } }, y: { grid: { color: '#F1F5F9' } } }
+        }
+      });
+
+      // Warehouse Flow Chart
+      charts.warehouseFlow = new Chart(document.getElementById('warehouseFlowChart'), {
+        type: 'bar',
+        data: {
+          labels: ['Mumbai', 'Delhi', 'Bengaluru', 'Chennai', 'Kolkata', 'Hyderabad'],
+          datasets: [
+            { label: 'Inbound Pallets', data: [142, 118, 96, 64, 32, 70], backgroundColor: '#1A73E8', borderRadius: 6 },
+            { label: 'Outbound Pallets', data: [168, 134, 110, 92, 88, 84], backgroundColor: '#10B981', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'top', align: 'end', labels: { usePointStyle: true } } },
+          scales: { x: { grid: { display: false } }, y: { grid: { color: '#F1F5F9' } } }
+        }
+      });
+
+      // Reports Cost Breakdown
+      charts.reportsCost = new Chart(document.getElementById('reportsCostChart'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Fuel & Energy', 'Driver Payroll', 'Fleet Maintenance', 'Tolls & Fees', 'Warehousing'],
+          datasets: [{ data: [38, 26, 14, 10, 12], backgroundColor: ['#1A73E8', '#10B981', '#F59E0B', '#EF4444', '#64748B'], borderWidth: 0 }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, cutout: '65%',
+          plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, padding: 12 } } }
+        }
+      });
+    }
+
+    /* =====================================================================
+       LEAFLET MAPS (Keyless ArcGIS World Light Gray Base)
+       ===================================================================== */
+    let trackingMap = null;
+    let trackingLayer = null;
+    let routeMap = null;
+    let routeLayer = null;
+
+    function createBaseTileLayer() {
+      return L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 16,
+        attribution: 'Esri, HERE, Garmin'
+      });
+    }
+
+    function initTrackingMap() {
+      if (!trackingMap) {
+        trackingMap = L.map('trackingMap', { zoomControl: true }).setView([20.5, 78.5], 5);
+        createBaseTileLayer().addTo(trackingMap);
+        trackingLayer = L.layerGroup().addTo(trackingMap);
+      }
+      renderTrackingMap();
+    }
+
+    function renderTrackingMap() {
+      if (!trackingMap || !trackingLayer) return;
+      trackingLayer.clearLayers();
+
+      state.shipments.forEach(s => {
+        const o = HUBS[s.origin];
+        const d = HUBS[s.dest];
+        if (!o || !d) return;
+        const isSelected = s.id === state.selectedShipmentId;
+        const color = s.status === 'Delayed' ? '#EF4444' : s.status === 'Delivered' ? '#10B981' : '#1A73E8';
+
+        // Route line
+        L.polyline([[o.lat, o.lng], [d.lat, d.lng]], {
+          color: color,
+          weight: isSelected ? 4 : 2,
+          opacity: isSelected ? 0.95 : 0.4,
+          dashArray: s.status === 'Delivered' ? null : '6 6'
+        }).addTo(trackingLayer);
+
+        // Origin & Dest tiny dots
+        L.circleMarker([o.lat, o.lng], { radius: 4, color: '#475569', fillColor: '#FFFFFF', fillOpacity: 1, weight: 2 }).addTo(trackingLayer);
+        L.circleMarker([d.lat, d.lng], { radius: 5, color: color, fillColor: '#FFFFFF', fillOpacity: 1, weight: 2 }).addTo(trackingLayer);
+
+        // Live Truck position interpolated by progress
+        const t = s.progress / 100;
+        const lat = o.lat + (d.lat - o.lat) * t;
+        const lng = o.lng + (d.lng - o.lng) * t;
+
+        const marker = L.circleMarker([lat, lng], {
+          radius: isSelected ? 9 : 6,
+          color: '#FFFFFF',
+          weight: 2.5,
+          fillColor: color,
+          fillOpacity: 1
+        }).addTo(trackingLayer);
+
+        marker.bindPopup(`
+          <div style="font-family: Inter, sans-serif; min-width: 150px;">
+            <div style="font-weight:700; color:#0F172A; font-family:'Roboto Mono',monospace;">${s.id}</div>
+            <div style="font-size:12px; color:#475569; margin:2px 0;">${s.origin} → ${s.dest}</div>
+            <div style="font-size:11.5px; color:${color}; font-weight:600;">${s.status} · ${s.progress}%</div>
+            <div style="font-size:11px; color:#64748B; margin-top:2px;">Driver: ${s.driver}</div>
+          </div>
+        `);
+
+        marker.on('click', () => {
+          state.selectedShipmentId = s.id;
+          renderTrackingList();
+          renderSelectedShipment();
+          renderTrackingMap();
+        });
+      });
+    }
+
+    function initRouteMap() {
+      if (!routeMap) {
+        routeMap = L.map('routeMap', { zoomControl: true }).setView([21.2, 76.5], 5);
+        createBaseTileLayer().addTo(routeMap);
+        routeLayer = L.layerGroup().addTo(routeMap);
+      }
+      renderRouteMap();
+    }
+
+    function renderRouteMap() {
+      if (!routeMap || !routeLayer) return;
+      routeLayer.clearLayers();
+
+      const orderedCities = state.routeMode === 'optimized'
+        ? state.routeStops
+        : [state.routeStops[0], state.routeStops[2], state.routeStops[1], state.routeStops[4], state.routeStops[3]];
+
+      const coords = orderedCities.map(c => [HUBS[c].lat, HUBS[c].lng]);
+      const lineColor = state.routeMode === 'optimized' ? '#10B981' : '#F59E0B';
+
+      L.polyline(coords, {
+        color: lineColor,
+        weight: 4,
+        opacity: 0.9,
+        dashArray: state.routeMode === 'optimized' ? null : '8 6'
+      }).addTo(routeLayer);
+
+      coords.forEach((pt, idx) => {
+        const icon = L.divIcon({
+          className: '',
+          html: `<div style="width:26px;height:26px;border-radius:9999px;background:${lineColor};color:#fff;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.2);">${idx + 1}</div>`,
+          iconSize: [26, 26],
+          iconAnchor: [13, 13]
+        });
+        L.marker(pt, { icon }).bindPopup(`<strong>Stop ${idx + 1}: ${orderedCities[idx]}</strong>`).addTo(routeLayer);
+      });
+    }
+
+    /* =====================================================================
+       RENDER FUNCTIONS
+       ===================================================================== */
+    function renderOverview() {
+      const tbody = document.getElementById('overviewShipmentsBody');
+      tbody.innerHTML = state.shipments.map(s => `
+        <tr class="hover:bg-canvas/80 cursor-pointer transition" onclick="selectShipmentFromOverview('${s.id}')">
+          <td class="py-3 font-mono-num font-semibold text-primary">${s.id}</td>
+          <td class="py-3 text-slate-700 font-medium">${s.origin} <span class="text-slate-400">→</span> ${s.dest}</td>
+          <td class="py-3 pr-5 w-40">
+            <div class="flex items-center gap-2">
+              <div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full rounded-full ${s.status === 'Delayed' ? 'bg-danger' : s.status === 'Delivered' ? 'bg-secondary' : 'bg-primary'}" style="width:${s.progress}%"></div>
+              </div>
+              <span class="font-mono-num text-[11.5px] text-slate-500 w-8 text-right">${s.progress}%</span>
+            </div>
+          </td>
+          <td class="py-3 text-slate-500 text-[12.5px]">${s.eta}</td>
+          <td class="py-3">${statusBadge(s.status)}</td>
+        </tr>
+      `).join('');
+
+      const alertsEl = document.getElementById('overviewAlertsList');
+      alertsEl.innerHTML = state.alerts.map(a => `
+        <div class="p-3 rounded-xl border ${a.type === 'danger' ? 'bg-danger-soft/60 border-red-100' : 'bg-warning-soft/60 border-amber-100'}">
+          <div class="flex items-start gap-2.5">
+            <i data-lucide="${a.type === 'danger' ? 'alert-octagon' : 'alert-triangle'}" class="w-4 h-4 mt-0.5 shrink-0 ${a.type === 'danger' ? 'text-danger' : 'text-warning'}"></i>
+            <div class="min-w-0">
+              <p class="text-[12.5px] font-semibold text-slate-800 leading-snug">${a.title}</p>
+              <p class="text-[11.5px] text-slate-600 mt-0.5">${a.desc}</p>
+              <span class="text-[10.5px] text-slate-400 mt-1 block">${a.time}</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      renderNotifications();
+    }
+
+    function renderNotifications() {
+      const unread = state.alerts.filter(a => !a.read).length;
+      document.getElementById('notifDot').classList.toggle('hidden', unread === 0);
+      document.getElementById('kpiOpenAlerts').textContent = state.alerts.length;
+      document.getElementById('notifList').innerHTML = state.alerts.map(a => `
+        <div class="p-3 ${a.read ? 'bg-white' : 'bg-primary-soft/30'}">
+          <div class="flex items-center justify-between">
+            <span class="text-[12.5px] font-semibold text-slate-800">${a.title}</span>
+            <span class="text-[10.5px] text-slate-400">${a.time}</span>
+          </div>
+          <p class="text-[11.5px] text-slate-500 mt-0.5">${a.desc}</p>
+        </div>
+      `).join('');
+    }
+
+    function selectShipmentFromOverview(id) {
+      state.selectedShipmentId = id;
+      renderTrackingList();
+      renderSelectedShipment();
+      navigateTo('tracking');
+    }
+
+    function renderTrackingList() {
+      const q = state.trackingQuery.toLowerCase();
+      const filtered = state.shipments.filter(s => {
+        const matchesFilter = state.trackingFilter === 'All' || s.status === state.trackingFilter;
+        const matchesQuery = !q || s.id.toLowerCase().includes(q) || s.origin.toLowerCase().includes(q) || s.dest.toLowerCase().includes(q) || s.driver.toLowerCase().includes(q);
+        return matchesFilter && matchesQuery;
+      });
+
+      document.getElementById('navActiveCount').textContent = state.shipments.filter(s => s.status !== 'Delivered').length;
+
+      const listEl = document.getElementById('trackingList');
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="text-center py-8 text-slate-400 text-[13px]">No matching shipments found.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(s => {
+        const active = s.id === state.selectedShipmentId;
+        return `
+          <button class="w-full text-left p-3.5 rounded-xl border transition ${active ? 'bg-primary-soft/50 border-primary shadow-xs' : 'bg-canvas/50 border-slate-200/80 hover:border-slate-300'}" onclick="selectTrackingShipment('${s.id}')">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-mono-num font-semibold text-[13px] text-slate-900">${s.id}</span>
+              ${statusBadge(s.status)}
+            </div>
+            <div class="text-[12.5px] font-medium text-slate-700">${s.origin} → ${s.dest}</div>
+            <div class="flex items-center justify-between text-[11.5px] text-slate-500 mt-2 mb-1">
+              <span>${s.driver}</span>
+              <span class="font-mono-num font-semibold">${s.progress}%</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-200/70 rounded-full overflow-hidden">
+              <div class="h-full rounded-full ${s.status === 'Delayed' ? 'bg-danger' : s.status === 'Delivered' ? 'bg-secondary' : 'bg-primary'}" style="width:${s.progress}%"></div>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectTrackingShipment(id) {
+      state.selectedShipmentId = id;
+      renderTrackingList();
+      renderSelectedShipment();
+      renderTrackingMap();
+      const s = state.shipments.find(x => x.id === id);
+      if (s && trackingMap) {
+        const o = HUBS[s.origin];
+        const d = HUBS[s.dest];
+        const lat = o.lat + (d.lat - o.lat) * (s.progress / 100);
+        const lng = o.lng + (d.lng - o.lng) * (s.progress / 100);
+        trackingMap.flyTo([lat, lng], 6, { duration: 0.7 });
+      }
+    }
+
+    function renderSelectedShipment() {
+      const s = state.shipments.find(x => x.id === state.selectedShipmentId) || state.shipments[0];
+      const activeStep = s.progress >= 100 ? 4 : s.progress >= 70 ? 3 : s.progress >= 40 ? 2 : 1;
+
+      document.getElementById('selectedShipmentCard').innerHTML = `
+        <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-mono-num font-bold text-[16px] text-slate-900">${s.id}</span>
+              ${statusBadge(s.status)}
+            </div>
+            <p class="text-[12.5px] text-slate-500 mt-0.5">${s.origin} (${HUBS[s.origin].code}) → ${s.dest} (${HUBS[s.dest].code}) · ${s.cargo} (${s.weight})</p>
+          </div>
+          <div class="flex gap-4 text-[12px]">
+            <div><span class="text-slate-400 block">Vehicle</span><span class="font-mono-num font-semibold text-slate-800">${s.vehicle}</span></div>
+            <div><span class="text-slate-400 block">Speed</span><span class="font-mono-num font-semibold text-slate-800">${s.speed}</span></div>
+            <div><span class="text-slate-400 block">ETA</span><span class="font-semibold text-slate-800">${s.eta}</span></div>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          ${s.steps.map((step, i) => {
+            const done = i < activeStep;
+            return `
+              <div class="p-3 rounded-xl border ${done ? 'bg-primary-soft/40 border-blue-200' : 'bg-canvas border-slate-100'}">
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center ${done ? 'bg-primary text-white' : 'bg-slate-200 text-slate-500'}">${done ? '✓' : i + 1}</span>
+                  <span class="text-[11px] font-semibold uppercase tracking-wider ${done ? 'text-primary' : 'text-slate-400'}">${done ? 'Completed' : 'Pending'}</span>
+                </div>
+                <p class="text-[12px] font-medium text-slate-700 leading-snug">${step}</p>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderRoutes() {
+      const appliedCount = state.suggestions.filter(x => x.applied).length;
+      const baseDist = state.routeMode === 'optimized' ? 1842 - appliedCount * 36 : 1990;
+      const baseFuel = state.routeMode === 'optimized' ? 24680 - appliedCount * 480 : 27790;
+      const co2 = state.routeMode === 'optimized' ? (68.4 + appliedCount * 8.2).toFixed(1) : '0.0';
+
+      document.getElementById('routeDistValue').textContent = `${baseDist.toLocaleString()} km`;
+      document.getElementById('routeDistDelta').textContent = state.routeMode === 'optimized' ? `-${1990 - baseDist} km saved` : 'Baseline route';
+      document.getElementById('routeDistDelta').className = `badge ${state.routeMode === 'optimized' ? 'bg-secondary-soft text-emerald-700' : 'bg-warning-soft text-amber-700'}`;
+
+      document.getElementById('routeFuelValue').textContent = `₹${baseFuel.toLocaleString()}`;
+      document.getElementById('routeFuelDelta').textContent = state.routeMode === 'optimized' ? `-${(((27790 - baseFuel) / 27790) * 100).toFixed(1)}%` : 'Standard';
+      document.getElementById('routeCo2Value').textContent = `${co2} kg`;
+
+      document.getElementById('routeStopsList').innerHTML = state.routeStops.map((city, i) => `
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-canvas border border-slate-200/70">
+          <div class="flex items-center gap-2.5">
+            <span class="w-6 h-6 rounded-full bg-primary text-white text-[11.5px] font-bold flex items-center justify-center font-mono-num">${i + 1}</span>
+            <div>
+              <div class="text-[13px] font-semibold text-slate-800">${city} Hub</div>
+              <div class="text-[11px] font-mono-num text-slate-400">${HUBS[city].lat.toFixed(2)}°N, ${HUBS[city].lng.toFixed(2)}°E</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1">
+            <button onclick="moveStop(${i}, -1)" ${i === 0 ? 'disabled' : ''} class="p-1 rounded hover:bg-slate-200 disabled:opacity-30" title="Move up"><i data-lucide="chevron-up" class="w-4 h-4"></i></button>
+            <button onclick="moveStop(${i}, 1)" ${i === state.routeStops.length - 1 ? 'disabled' : ''} class="p-1 rounded hover:bg-slate-200 disabled:opacity-30" title="Move down"><i data-lucide="chevron-down" class="w-4 h-4"></i></button>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('routeSuggestionsList').innerHTML = state.suggestions.map(sg => `
+        <div class="p-3 rounded-xl border ${sg.applied ? 'bg-secondary-soft/60 border-emerald-200' : 'bg-canvas border-slate-200/80'}">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-[12.5px] font-semibold text-slate-800">${sg.title}</p>
+              <p class="text-[11.5px] font-medium text-emerald-700 mt-0.5">${sg.saving}</p>
+            </div>
+            <button onclick="toggleSuggestion('${sg.id}')" class="px-2.5 py-1 rounded-lg text-[11.5px] font-semibold shrink-0 transition ${sg.applied ? 'bg-emerald-600 text-white' : 'bg-primary text-white hover:bg-primary-dark'}">
+              ${sg.applied ? 'Applied' : 'Apply'}
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      renderRouteMap();
+      lucide.createIcons();
+    }
+
+    function moveStop(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= state.routeStops.length) return;
+      const tmp = state.routeStops[idx];
+      state.routeStops[idx] = state.routeStops[target];
+      state.routeStops[target] = tmp;
+      renderRoutes();
+      showToast('Delivery sequence updated', 'info');
+    }
+
+    function toggleSuggestion(id) {
+      const sg = state.suggestions.find(x => x.id === id);
+      if (!sg) return;
+      sg.applied = !sg.applied;
+      renderRoutes();
+      showToast(sg.applied ? `Applied: ${sg.title}` : `Reverted: ${sg.title}`, sg.applied ? 'success' : 'info');
+    }
+
+    function renderFleet() {
+      const rows = state.fleet.filter(v => state.fleetFilter === 'All' || v.status === state.fleetFilter);
+      document.getElementById('fleetTableBody').innerHTML = rows.map(v => `
+        <tr class="hover:bg-canvas/70 transition">
+          <td class="py-3">
+            <div class="font-mono-num font-semibold text-slate-900">${v.id}</div>
+            <div class="text-[11.5px] text-slate-400">${v.model} · ${v.type}</div>
+          </td>
+          <td class="py-3 text-slate-700 font-medium">${v.driver}</td>
+          <td class="py-3 w-32">
+            <div class="flex items-center gap-2">
+              <div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full rounded-full ${v.fuel < 45 ? 'bg-warning' : 'bg-secondary'}" style="width:${v.fuel}%"></div>
+              </div>
+              <span class="font-mono-num text-[11.5px] text-slate-600">${v.fuel}%</span>
+            </div>
+          </td>
+          <td class="py-3 font-mono-num font-semibold ${v.health < 80 ? 'text-danger' : 'text-emerald-700'}">${v.health}/100</td>
+          <td class="py-3">${statusBadge(v.status)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderAnalytics() {
+      const dataMap = {
+        '7d':  { vol: '1,284', sla: '95.2%', time: '16.4 hrs', cost: '₹14.10/km', line: [94.1, 94.6, 95.0, 95.2], reg: [110, 95, 128, 72] },
+        '30d': { vol: '5,412', sla: '94.8%', time: '18.2 hrs', cost: '₹14.60/km', line: [92.4, 93.8, 94.1, 94.8], reg: [420, 380, 460, 290] },
+        '90d': { vol: '16,180', sla: '93.9%', time: '19.1 hrs', cost: '₹15.20/km', line: [91.8, 92.9, 93.4, 93.9], reg: [1260, 1140, 1380, 860] }
+      };
+      const d = dataMap[state.analyticsRange];
+      document.getElementById('analyticsKpiRow').innerHTML = `
+        <div class="card p-4"><p class="text-[12px] text-slate-500">Total Deliveries</p><p class="font-mono-num text-[24px] font-semibold mt-1">${d.vol}</p></div>
+        <div class="card p-4"><p class="text-[12px] text-slate-500">On-Time Rate</p><p class="font-mono-num text-[24px] font-semibold text-secondary mt-1">${d.sla}</p></div>
+        <div class="card p-4"><p class="text-[12px] text-slate-500">Avg Transit Time</p><p class="font-mono-num text-[24px] font-semibold text-primary mt-1">${d.time}</p></div>
+        <div class="card p-4"><p class="text-[12px] text-slate-500">Avg Cost / km</p><p class="font-mono-num text-[24px] font-semibold text-slate-900 mt-1">${d.cost}</p></div>
+      `;
+      if (charts.analyticsSla) {
+        charts.analyticsSla.data.datasets[0].data = d.line;
+        charts.analyticsSla.update();
+      }
+      if (charts.analyticsRegion) {
+        charts.analyticsRegion.data.datasets[0].data = d.reg;
+        charts.analyticsRegion.update();
+      }
+    }
+
+    function renderWarehouses() {
+      const q = state.warehouseQuery.toLowerCase();
+      const filtered = state.warehouses.filter(w => {
+        const mf = state.warehouseFilter === 'All' || w.status === state.warehouseFilter;
+        const mq = !q || w.name.toLowerCase().includes(q) || w.sku.toLowerCase().includes(q);
+        return mf && mq;
+      });
+
+      document.getElementById('warehouseGrid').innerHTML = filtered.map(w => `
+        <div class="card card-hover p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-2">
+              <div>
+                <h3 class="font-heading font-semibold text-[14.5px] text-slate-900">${w.name}</h3>
+                <p class="font-mono-num text-[11.5px] text-slate-400">${w.id} · ${w.sku}</p>
+              </div>
+              ${statusBadge(w.status)}
+            </div>
+            <div class="mt-4">
+              <div class="flex justify-between text-[12px] mb-1">
+                <span class="text-slate-500">Inventory Level</span>
+                <span class="font-mono-num font-semibold">${w.stock}%</span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full rounded-full ${w.stock < 30 ? 'bg-danger' : w.stock < 55 ? 'bg-warning' : 'bg-secondary'}" style="width:${w.stock}%"></div>
+              </div>
+              <p class="text-[11.5px] text-slate-400 mt-1.5">${w.capacity}</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2 mt-4 text-[12px]">
+              <div class="p-2 rounded-lg bg-canvas"><span class="text-slate-400 block">Inbound</span><span class="font-mono-num font-semibold text-primary">${w.inbound} pallets</span></div>
+              <div class="p-2 rounded-lg bg-canvas"><span class="text-slate-400 block">Outbound</span><span class="font-mono-num font-semibold text-emerald-700">${w.outbound} pallets</span></div>
+            </div>
+          </div>
+          ${w.stock < 60 ? `
+            <button onclick="restockWarehouse('${w.id}')" class="mt-4 w-full py-2 rounded-lg bg-primary-soft text-primary hover:bg-blue-100 font-semibold text-[12.5px] transition">
+              Request Restock (+25%)
+            </button>
+          ` : `
+            <div class="mt-4 py-2 text-center text-[12px] font-medium text-emerald-600 bg-secondary-soft/60 rounded-lg">Stock Healthy</div>
+          `}
+        </div>
+      `).join('');
+    }
+
+    function restockWarehouse(id) {
+      const w = state.warehouses.find(x => x.id === id);
+      if (!w) return;
+      w.stock = Math.min(96, w.stock + 25);
+      w.inbound += 30;
+      w.status = w.stock >= 60 ? 'Optimal' : 'Low Stock';
+      renderWarehouses();
+      showToast(`Restock dispatched to ${w.name}`, 'success');
+    }
+
+    function renderDrivers() {
+      const q = state.driverQuery.toLowerCase();
+      const filtered = state.drivers.filter(d => {
+        const mf = state.driverFilter === 'All' || d.status === state.driverFilter;
+        const mq = !q || d.name.toLowerCase().includes(q) || d.vehicle.toLowerCase().includes(q);
+        return mf && mq;
+      });
+
+      document.getElementById('driversGrid').innerHTML = filtered.map(d => `
+        <div class="card card-hover p-5 cursor-pointer" onclick="openDriverModal('${d.id}')">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-full ${d.color} font-heading font-bold text-[15px] flex items-center justify-center shrink-0">${d.initials}</div>
+              <div>
+                <h3 class="font-heading font-semibold text-[14.5px] text-slate-900">${d.name}</h3>
+                <p class="font-mono-num text-[11.5px] text-slate-400">${d.vehicle}</p>
+              </div>
+            </div>
+            ${statusBadge(d.status)}
+          </div>
+          <div class="grid grid-cols-3 gap-2 mt-4 text-center">
+            <div class="p-2 rounded-lg bg-canvas">
+              <span class="font-mono-num font-bold text-[14px] text-slate-900 block">${d.deliveries}</span>
+              <span class="text-[10.5px] text-slate-400">Deliveries</span>
+            </div>
+            <div class="p-2 rounded-lg bg-canvas">
+              <span class="font-mono-num font-bold text-[14px] text-emerald-700 block">${d.onTime}%</span>
+              <span class="text-[10.5px] text-slate-400">On-Time</span>
+            </div>
+            <div class="p-2 rounded-lg bg-canvas">
+              <span class="font-mono-num font-bold text-[14px] text-amber-600 block">${d.rating}</span>
+              <span class="text-[10.5px] text-slate-400">Rating</span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between text-[11.5px] text-slate-500 mt-3 pt-3 border-t border-slate-100">
+            <span>Shift: ${d.shift}</span>
+            <span class="text-primary font-semibold">Profile →</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openDriverModal(id) {
+      const d = state.drivers.find(x => x.id === id);
+      if (!d) return;
+      document.getElementById('driverModalBody').innerHTML = `
+        <div class="flex items-center gap-3.5 mb-5">
+          <div class="w-14 h-14 rounded-full ${d.color} font-heading font-bold text-[20px] flex items-center justify-center">${d.initials}</div>
+          <div>
+            <h3 class="font-heading font-bold text-[18px] text-slate-900">${d.name}</h3>
+            <div class="flex items-center gap-2 mt-0.5">${statusBadge(d.status)} <span class="text-[12px] text-slate-400 font-mono-num">${d.id}</span></div>
+          </div>
+        </div>
+        <div class="space-y-2.5 text-[13px] mb-5">
+          <div class="flex justify-between p-2.5 rounded-lg bg-canvas"><span class="text-slate-500">Assigned Vehicle</span><span class="font-mono-num font-semibold">${d.vehicle}</span></div>
+          <div class="flex justify-between p-2.5 rounded-lg bg-canvas"><span class="text-slate-500">Phone</span><span class="font-mono-num font-medium">${d.phone}</span></div>
+          <div class="flex justify-between p-2.5 rounded-lg bg-canvas"><span class="text-slate-500">Shift Window</span><span class="font-medium">${d.shift}</span></div>
+          <div class="flex justify-between p-2.5 rounded-lg bg-canvas"><span class="text-slate-500">Safety Score</span><span class="font-mono-num font-semibold text-emerald-700">${d.safety} / 100</span></div>
+        </div>
+        <button onclick="showToast('Message sent to ${d.name}', 'success'); document.getElementById('driverModal').classList.add('hidden'); document.getElementById('driverModal').classList.remove('flex');" class="w-full py-2.5 rounded-xl bg-primary text-white hover:bg-primary-dark font-semibold text-[13px] transition">
+          Send Dispatch Message
+        </button>
+      `;
+      const modal = document.getElementById('driverModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function renderReports() {
+      const reports = [
+        { title: 'Monthly Logistics Cost Analysis', date: 'Dec 2026', size: '1.8 MB', tag: 'Finance' },
+        { title: 'Fleet Fuel & EV Efficiency Summary', date: 'Dec 2026', size: '940 KB', tag: 'Fleet' },
+        { title: 'Regional On-Time SLA Compliance', date: 'Nov 2026', size: '1.2 MB', tag: 'Analytics' },
+        { title: 'Warehouse Turnover & Inventory Audit', date: 'Nov 2026', size: '2.1 MB', tag: 'Warehouse' }
+      ];
+      document.getElementById('reportsList').innerHTML = reports.map(r => `
+        <div class="py-3.5 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 rounded-lg bg-primary-soft text-primary flex items-center justify-center shrink-0">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <p class="text-[13.5px] font-semibold text-slate-800 truncate">${r.title}</p>
+              <p class="text-[11.5px] text-slate-400">${r.date} · ${r.size} · ${r.tag}</p>
+            </div>
+          </div>
+          <button onclick="exportShipmentsCsv()" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-canvas text-[12px] font-semibold text-slate-700 shrink-0 transition">Download</button>
+        </div>
+      `).join('');
+
+      const corridors = [
+        { name: 'Mumbai ↔ Delhi', count: 412, avg: '24.5 hrs', cost: '₹14.20', sla: '95.8%' },
+        { name: 'Bengaluru ↔ Chennai', count: 386, avg: '6.8 hrs', cost: '₹12.80', sla: '97.1%' },
+        { name: 'Hyderabad ↔ Kolkata', count: 218, avg: '31.2 hrs', cost: '₹16.40', sla: '89.4%' },
+        { name: 'Pune ↔ Bengaluru', count: 268, avg: '15.0 hrs', cost: '₹13.90', sla: '96.2%' }
+      ];
+      document.getElementById('efficiencyTableBody').innerHTML = corridors.map(c => `
+        <tr class="hover:bg-canvas/70">
+          <td class="py-3 font-semibold text-slate-800">${c.name}</td>
+          <td class="py-3 font-mono-num">${c.count}</td>
+          <td class="py-3 font-mono-num text-slate-600">${c.avg}</td>
+          <td class="py-3 font-mono-num text-slate-600">${c.cost}</td>
+          <td class="py-3 font-mono-num font-semibold ${parseFloat(c.sla) >= 95 ? 'text-emerald-700' : 'text-amber-600'}">${c.sla}</td>
+        </tr>
+      `).join('');
+    }
+
+    function exportShipmentsCsv() {
+      const headers = ['Tracking ID', 'Origin', 'Destination', 'Status', 'Progress %', 'ETA', 'Vehicle', 'Driver', 'Cargo'];
+      const rows = state.shipments.map(s => [s.id, s.origin, s.dest, s.status, s.progress, s.eta, s.vehicle, s.driver, s.cargo].map(v => `"${v}"`).join(','));
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'LogiPulse_UX_LOG_001_Report.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('CSV Report downloaded!', 'success');
+    }
+
+    function renderFigmaSpecs() {
+      const colors = [
+        { name: 'Primary Blue', hex: '#1A73E8', role: 'Actions, active nav, transit routes' },
+        { name: 'Secondary Green', hex: '#10B981', role: 'Delivered, optimal stock, savings' },
+        { name: 'Warning Amber', hex: '#F59E0B', role: 'Low stock, rest break, caution' },
+        { name: 'Danger Red', hex: '#EF4444', role: 'Delayed shipments, critical alerts' },
+        { name: 'Light Canvas', hex: '#F5F9FC', role: 'Main app dashboard background' },
+        { name: 'Surface White', hex: '#FFFFFF', role: 'Cards, tables, sidebar panels' }
+      ];
+      document.getElementById('colorSwatches').innerHTML = colors.map(c => `
+        <button onclick="copyText('${c.hex}', '${c.name} (${c.hex})')" class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:border-primary text-left transition group">
+          <span class="w-10 h-10 rounded-lg border border-slate-200 shrink-0 shadow-xs" style="background:${c.hex}"></span>
+          <div class="min-w-0">
+            <div class="font-semibold text-[13px] text-slate-900">${c.name}</div>
+            <div class="font-mono-num text-[11.5px] text-primary font-medium">${c.hex}</div>
+            <div class="text-[11px] text-slate-400 truncate">${c.role}</div>
+          </div>
+        </button>
+      `).join('');
+
+      const steps = [
+        { n: 'Step 1', title: 'Research & Personas', desc: 'Managers, dispatchers & driver pain points' },
+        { n: 'Step 2', title: 'Info Architecture', desc: 'Sitemap, sidebar hierarchy & user flows' },
+        { n: 'Step 3', title: 'Wireframing', desc: 'Low-fi layouts & shipment tracking flow' },
+        { n: 'Step 4', title: 'Visual Design', desc: 'Color tokens, typography & high-fi UI' },
+        { n: 'Step 5', title: 'Prototyping & Test', desc: 'Interactive links, hover states & feedback' }
+      ];
+      document.getElementById('processStepsGrid').innerHTML = steps.map(s => `
+        <div class="p-4 rounded-xl bg-canvas border border-slate-200/80 border-l-4 border-l-primary">
+          <span class="badge bg-primary-soft text-primary font-mono-num text-[10.5px] mb-2">${s.n}</span>
+          <h4 class="font-heading font-semibold text-[13.5px] text-slate-900">${s.title}</h4>
+          <p class="text-[12px] text-slate-500 mt-1">${s.desc}</p>
+        </div>
+      `).join('');
+
+      const days = [
+        { day: 'Day 1', title: 'Research & Planning', time: '2–3 hrs', task: 'Research logistics dashboards, personas & journey maps' },
+        { day: 'Day 2', title: 'Information Architecture', time: '2 hrs', task: 'Define 8-screen navigation structure & sitemap in FigJam' },
+        { day: 'Day 3', title: 'Low-Fidelity Wireframes', time: '3 hrs', task: 'Sketch Overview, Tracking, Fleet & Route Optimization grids' },
+        { day: 'Day 4', title: 'Design System Setup', time: '2–3 hrs', task: 'Create color styles, Poppins/Inter/Mono type & UI components' },
+        { day: 'Day 5', title: 'High-Fidelity Screens (1–4)', time: '3–4 hrs', task: 'Design Overview, Tracking Map, Route Planner & Fleet UI' },
+        { day: 'Day 6', title: 'High-Fidelity Screens (5–8)', time: '3–4 hrs', task: 'Design Analytics, Warehouse, Drivers & Reports screens' },
+        { day: 'Day 7', title: 'Prototype & Case Study', time: '2–3 hrs', task: 'Link interactive flows, test usability & publish portfolio' }
+      ];
+      const completed = state.timelineChecks.filter(Boolean).length;
+      document.getElementById('timelineProgressBadge').textContent = `${completed} / 7 Days`;
+
+      document.getElementById('timelineList').innerHTML = days.map((d, i) => `
+        <label class="flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition ${state.timelineChecks[i] ? 'bg-secondary-soft/50 border-emerald-200' : 'bg-white border-slate-200 hover:border-slate-300'}">
+          <input type="checkbox" ${state.timelineChecks[i] ? 'checked' : ''} onchange="toggleTimelineDay(${i})" class="mt-0.5 w-4 h-4 accent-primary rounded" />
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-heading font-semibold text-[13.5px] ${state.timelineChecks[i] ? 'line-through text-slate-400' : 'text-slate-900'}">${d.day} – ${d.title}</span>
+              <span class="text-[11px] font-mono-num text-slate-400 shrink-0">${d.time}</span>
+            </div>
+            <p class="text-[12px] text-slate-500 mt-0.5">${d.task}</p>
+          </div>
+        </label>
+      `).join('');
+    }
+
+    function toggleTimelineDay(idx) {
+      state.timelineChecks[idx] = !state.timelineChecks[idx];
+      try { localStorage.setItem('logipulse_timeline_v1', JSON.stringify(state.timelineChecks)); } catch (e) {}
+      renderFigmaSpecs();
+    }
+
+    /* =====================================================================
+       LIVE SIMULATION
+       ===================================================================== */
+    function toggleSimulation() {
+      state.simRunning = !state.simRunning;
+      const btnLabel = document.getElementById('simLabel');
+      const icon = document.getElementById('simIcon');
+      if (state.simTimer) { clearInterval(state.simTimer); state.simTimer = null; }
+
+      if (state.simRunning) {
+        btnLabel.textContent = 'Pause Live';
+        icon.setAttribute('data-lucide', 'pause');
+        lucide.createIcons();
+        showToast('Live telemetry simulation started', 'success');
+        state.simTimer = setInterval(() => {
+          state.shipments.forEach(s => {
+            if (s.status !== 'Delivered') {
+              s.progress = Math.min(100, s.progress + 2);
+              if (s.progress >= 100) {
+                s.status = 'Delivered';
+                s.speed = '0 km/h';
+                s.eta = 'Delivered Just Now';
+              }
+            }
+          });
+          renderTrackingList();
+          renderSelectedShipment();
+          renderTrackingMap();
+          renderOverview();
+        }, 1800);
+      } else {
+        btnLabel.textContent = 'Simulate Live';
+        icon.setAttribute('data-lucide', 'play');
+        lucide.createIcons();
+        showToast('Simulation paused', 'info');
+      }
+    }
+
+    /* =====================================================================
+       EVENT BINDINGS & INIT
+       ===================================================================== */
+    document.addEventListener('DOMContentLoaded', () => {
+      // Sidebar nav clicks
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.addEventListener('click', () => navigateTo(btn.dataset.screen));
+      });
+      document.getElementById('openSidebarBtn').addEventListener('click', openMobileSidebar);
+      document.getElementById('closeSidebarBtn').addEventListener('click', closeMobileSidebar);
+      document.getElementById('mobileBackdrop').addEventListener('click', closeMobileSidebar);
+      document.getElementById('quickFigmaBtn').addEventListener('click', () => navigateTo('figma'));
+
+      // Notifications popover
+      document.getElementById('notifBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.getElementById('notifPopover').classList.toggle('hidden');
+      });
+      document.addEventListener('click', () => document.getElementById('notifPopover').classList.add('hidden'));
+      document.getElementById('markAllReadBtn').addEventListener('click', () => {
+        state.alerts.forEach(a => a.read = true);
+        renderNotifications();
+        showToast('All alerts marked read', 'info');
+      });
+
+      // Global search jumps to Tracking
+      document.getElementById('globalSearch').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.target.value.trim()) {
+          state.trackingQuery = e.target.value.trim();
+          document.getElementById('trackingSearch').value = state.trackingQuery;
+          renderTrackingList();
+          navigateTo('tracking');
+        }
+      });
+
+      // Overview chart range toggle
+      document.querySelectorAll('[data-overview-range]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-overview-range]').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const isMonth = btn.dataset.overviewRange === 'month';
+          charts.overviewPerf.data.labels = isMonth ? ['Wk 1', 'Wk 2', 'Wk 3', 'Wk 4'] : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+          charts.overviewPerf.data.datasets[0].data = isMonth ? [1180, 1290, 1340, 1410] : [184, 210, 198, 224, 236, 178, 164];
+          charts.overviewPerf.data.datasets[1].data = isMonth ? [64, 52, 49, 44] : [12, 9, 14, 8, 11, 7, 6];
+          charts.overviewPerf.update();
+        });
+      });
+
+      // Tracking search, filters & simulation
+      document.getElementById('trackingSearch').addEventListener('input', (e) => {
+        state.trackingQuery = e.target.value;
+        renderTrackingList();
+      });
+      document.querySelectorAll('#trackingFilters .tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#trackingFilters .tab-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.trackingFilter = btn.dataset.filter;
+          renderTrackingList();
+        });
+      });
+      document.getElementById('toggleSimBtn').addEventListener('click', toggleSimulation);
+
+      // Route optimization mode toggles
+      document.getElementById('routeModeStandard').addEventListener('click', () => {
+        state.routeMode = 'standard';
+        document.getElementById('routeModeStandard').classList.add('active');
+        document.getElementById('routeModeOptimized').classList.remove('active');
+        renderRoutes();
+      });
+      document.getElementById('routeModeOptimized').addEventListener('click', () => {
+        state.routeMode = 'optimized';
+        document.getElementById('routeModeOptimized').classList.add('active');
+        document.getElementById('routeModeStandard').classList.remove('active');
+        renderRoutes();
+      });
+
+      // Fleet filters
+      document.querySelectorAll('#fleetFilters .tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#fleetFilters .tab-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.fleetFilter = btn.dataset.fleetFilter;
+          renderFleet();
+        });
+      });
+
+      // Analytics range buttons
+      document.querySelectorAll('#analyticsRangeBtns .tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#analyticsRangeBtns .tab-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.analyticsRange = btn.dataset.arange;
+          renderAnalytics();
+        });
+      });
+
+      // Warehouse search & filters
+      document.getElementById('warehouseSearch').addEventListener('input', (e) => {
+        state.warehouseQuery = e.target.value;
+        renderWarehouses();
+      });
+      document.querySelectorAll('#warehouseFilters .tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#warehouseFilters .tab-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.warehouseFilter = btn.dataset.wfilter;
+          renderWarehouses();
+        });
+      });
+
+      // Driver search & filters
+      document.getElementById('driverSearch').addEventListener('input', (e) => {
+        state.driverQuery = e.target.value;
+        renderDrivers();
+      });
+      document.querySelectorAll('#driverFilters .tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#driverFilters .tab-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.driverFilter = btn.dataset.dfilter;
+          renderDrivers();
+        });
+      });
+
+      // Driver modal close
+      document.getElementById('closeDriverModal').addEventListener('click', () => {
+        document.getElementById('driverModal').classList.add('hidden');
+        document.getElementById('driverModal').classList.remove('flex');
+      });
+
+      // CSV export
+      document.getElementById('exportCsvBtn').addEventListener('click', exportShipmentsCsv);
+
+      // Copy Figma Tokens JSON
+      document.getElementById('copyTokensBtn').addEventListener('click', () => {
+        const tokens = {
+          project: 'UX-LOG-001 Logistics Dashboard UI/UX',
+          colors: {
+            primary: '#1A73E8',
+            secondary: '#10B981',
+            warning: '#F59E0B',
+            danger: '#EF4444',
+            background: '#F5F9FC',
+            surface: '#FFFFFF'
+          },
+          typography: {
+            headings: 'Poppins, Inter, sans-serif (Bold)',
+            body: 'Inter, sans-serif (Regular, 14px)',
+            numbers: 'Roboto Mono, monospace'
+          },
+          radius: { card: '14px', button: '8px', badge: '9999px' }
+        };
+        copyText(JSON.stringify(tokens, null, 2), 'Figma Tokens JSON');
+      });
+
+      // Initial Renders
+      initCharts();
+      renderOverview();
+      renderTrackingList();
+      renderSelectedShipment();
+      renderRoutes();
+      renderFleet();
+      renderAnalytics();
+      renderWarehouses();
+      renderDrivers();
+      renderReports();
+      renderFigmaSpecs();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
+```
